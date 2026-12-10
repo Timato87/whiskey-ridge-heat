@@ -1,0 +1,5 @@
+import {test} from 'node:test'; import assert from 'node:assert/strict'; import {HeaterSimulator} from './simulator.mjs';
+test('independent devices',()=>{const a=new HeaterSimulator('a'),b=new HeaterSimulator('b');a.command({type:'power',value:true});a.command({type:'level',value:10});assert.equal(a.snapshot().level,10);assert.equal(b.snapshot().on,false);});
+test('reject invalid commands',()=>{const a=new HeaterSimulator('a');for(const c of [{type:'level',value:11},{type:'power',value:1},{type:'target',value:90},{type:'schedule',value:{enabled:true,start:'25:00',stop:'08:00'}}])assert.throws(()=>a.command(c));});
+test('schedule and manual override',()=>{const a=new HeaterSimulator('a');a.command({type:'schedule',value:{enabled:true,start:'04:00',stop:'08:00'}});assert.equal(a.tick('04:00').on,true);a.command({type:'power',value:false});assert.equal(a.tick('04:00').on,false);assert.equal(a.tick('08:00').on,false);});
+test('thermostat simulation',()=>{const a=new HeaterSimulator('a');a.command({type:'mode',value:'thermostat'});a.command({type:'target',value:55});a.command({type:'power',value:true});assert.ok(a.tick('12:00').room<68);});
